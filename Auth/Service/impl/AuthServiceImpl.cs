@@ -49,13 +49,19 @@ public class AuthService : IAuthService
     public async Task<LoginResponse> RefreshTokenAsync(string refreshToken)
     {
         var token = await _context.RefreshTokens
-            .Include(x => x.User)
             .FirstOrDefaultAsync(x => x.Token == refreshToken);
 
         if (token == null || token.IsRevoked || token.ExpiryDate < DateTime.UtcNow)
             throw new Exception("Invalid refresh token");
 
-        return await GenerateAuthResponse(token.User);
+        var user = await _context.Users
+        .FirstOrDefaultAsync(x => x.Id == token.UserId) ?? throw new Exception($"User not found in token {refreshToken}");
+
+        token.IsRevoked = true;
+        _context.RefreshTokens.Add(token);
+        await _context.SaveChangesAsync();
+
+        return await GenerateAuthResponse(user);
     }
 
     private async Task<LoginResponse> GenerateAuthResponse(User user)

@@ -4,9 +4,14 @@ public class WalletService : IWalletService
 {
     private readonly AppDbContext _context;
 
-    public async Task Freeze(Guid userId, decimal amount)
+    public WalletService(AppDbContext context)
     {
-        var wallet = await _context.Wallets.FirstAsync(x => x.UserId == userId);
+        _context = context;
+    }   
+
+    public async Task Freeze(Guid walletId, decimal amount)
+    {
+        var wallet = await _context.Wallets.FirstAsync(x => x.Id == walletId);
 
         if (wallet.AvailableBalance < amount)
             throw new Exception("Insufficient balance");
@@ -25,19 +30,38 @@ public class WalletService : IWalletService
         await _context.SaveChangesAsync();
     }
 
-    public async Task Commit(Guid userId, decimal amount)
+    public async Task Commit(Guid walletId, decimal amount)
     {
-        var wallet = await _context.Wallets.FirstAsync(x => x.UserId == userId);
+        using var transaction = await _context.Database.BeginTransactionAsync();
 
-        wallet.FrozenBalance -= amount;
-        wallet.Balance -= amount;
+        try
+        {
+            var wallet = await _context.Wallets
+                .FirstOrDefaultAsync(x => x.Id == walletId);
 
-        await _context.SaveChangesAsync();
+            if (wallet == null)
+                throw new Exception("Wallet not found");
+
+            if (wallet.Balance < amount || wallet.FrozenBalance < amount)
+                throw new Exception("Insufficient balance");
+
+            wallet.FrozenBalance -= amount;
+            wallet.Balance -= amount;
+
+            await _context.SaveChangesAsync();
+
+            await transaction.CommitAsync();
+        }
+        catch (Exception)
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
     }
 
-    public async Task Deposit(Guid userId, decimal amount)
+    public async Task Deposit(Guid walletId, decimal amount)
     {
-        var wallet = await _context.Wallets.FirstAsync(x => x.UserId == userId);
+        var wallet = await _context.Wallets.FirstAsync(x => x.Id == walletId);
 
         wallet.Balance += amount;
 
