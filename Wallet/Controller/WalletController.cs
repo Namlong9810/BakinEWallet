@@ -1,8 +1,10 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
 [ApiController]
 [Route("transaction/v1")]
+[Authorize]
 public class WalletController : ControllerBase
 {
     private readonly IWalletService _walletService;
@@ -15,14 +17,13 @@ public class WalletController : ControllerBase
     }
 
     [HttpPost("create/")]
-    public async Task<IActionResult> CreateNewWallet()
+    public async Task<ApiResponse<Object>> CreateNewWallet()
     {
         var userId = _currentUserService.UserId;
 
-        // 2. Gọi service
         var wallet = await _walletService.CreateWallet(userId);
 
-        return Ok(wallet);
+        return  ApiResponse<Object>.Success(wallet);
     }
 
 }

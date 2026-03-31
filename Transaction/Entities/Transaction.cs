@@ -1,8 +1,8 @@
 public class Transaction
 {
     public Guid id {get; set;}
-    public Guid fromUserID {get; set;}
-    public Guid toUserId {get; set;}
+    public Guid? fromWalletId {get; set;} = null;
+    public Guid? toWalletId {get; set;} = null;
 
     public Decimal amount {get; set;}
     public TransactionStatus status;

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 [ApiController]
@@ -12,23 +13,26 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("register")]
-    public async Task<IActionResult> Register(LoginRequest request)
+    [AllowAnonymous]
+    public async Task<ApiResponse<Object>> Register(LoginRequest request)
     {
         var result = await _authService.RegisterAsync(request);
-        return Ok(result);
+        return ApiResponse<Object>.Success(result);
     }
 
     [HttpPost("login")]
-    public async Task<IActionResult> Login(LoginRequest request)
+    [AllowAnonymous]
+    public async Task<ApiResponse<Object>> Login(LoginRequest request)
     {
         var result = await _authService.LoginAsync(request);
-        return Ok(result);
+        return ApiResponse<Object>.Success(result);
     }
 
     [HttpPost("refresh")]
-    public async Task<IActionResult> Refresh([FromBody] string refreshToken)
+    [AllowAnonymous]
+    public async Task<ApiResponse<Object>> Refresh([FromBody] string refreshToken)
     {
         var result = await _authService.RefreshTokenAsync(refreshToken);
-        return Ok(result);
+        return ApiResponse<Object>.Success(result);
     }
 }

@@ -1,5 +1,5 @@
 public class LoginResponse
 {
-    public String AccessToken { get; set;}
-    public String RefreshToken { get; set;}
+    public required string AccessToken { get; set; }
+    public required string RefreshToken { get; set; }
 }

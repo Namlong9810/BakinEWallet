@@ -12,7 +12,7 @@ public class Wallet
 
 
     //TODO: Xử lý sau
-    public byte[] RowVersion { get; set; }  // chống race condition
+    // public byte[] RowVersion { get; set; }  // chống race condition
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
