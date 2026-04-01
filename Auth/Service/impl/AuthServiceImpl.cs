@@ -1,3 +1,4 @@
+using Azure.Core;
 using BCrypt.Net;
 using EWalletAPI.Auth.Services;
 using Microsoft.EntityFrameworkCore;
@@ -9,31 +10,46 @@ public class AuthService : IAuthService
 
     private static Dictionary<string, Guid> _refreshTokens = new();
     private readonly AppDbContext _context;
+    private readonly ILogger _logger;
 
 
-    public AuthService(JwtService jwtService, AppDbContext appDbContext)
+    public AuthService(JwtService jwtService, AppDbContext appDbContext, ILogger logger)
     {
         _jwtService = jwtService;
         _context = appDbContext;
+        _logger = logger;
     }
 
     public async Task<LoginResponse> RegisterAsync(LoginRequest request)
     {
-        var existing = await _context.Users.FirstOrDefaultAsync(x => x.Username == request.Username);
-        if (existing != null)
-            throw new Exception("User already exists");
+        _logger.LogInformation("Attempting to register user: {Request}", request);
+        await using var transaction = await _context.Database.BeginTransactionAsync();
 
-        var user = new User
+        try
         {
-            Id = Guid.NewGuid(),
-            Username = request.Username,
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password)
-        };
+            var existing = await _context.Users.FirstOrDefaultAsync(x => x.Username == request.Username);
+            if (existing != null)
+                throw new Exception("User already exists");
 
-        _context.Users.Add(user);
-        await _context.SaveChangesAsync();
+            var user = new User
+            {
+                Id = Guid.NewGuid(),
+                Username = request.Username,
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password)
+            };
 
-        return await GenerateAuthResponse(user);
+            _context.Users.Add(user);
+            await _context.SaveChangesAsync();
+
+            await CreateNewWallet(user.Id);
+
+            return await GenerateAuthResponse(user);
+        } catch (Exception)
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
+        
     }
 
     public async Task<LoginResponse> LoginAsync(LoginRequest request)
@@ -58,7 +74,6 @@ public class AuthService : IAuthService
         .FirstOrDefaultAsync(x => x.Id == token.UserId) ?? throw new Exception($"User not found in token {refreshToken}");
 
         token.IsRevoked = true;
-        _context.RefreshTokens.Add(token);
         await _context.SaveChangesAsync();
 
         return await GenerateAuthResponse(user);
@@ -86,5 +101,19 @@ public class AuthService : IAuthService
             AccessToken = accessToken,
             RefreshToken = refreshToken
         };
+    }
+
+    private async Task CreateNewWallet(Guid userId)
+    {
+        var wallet = new Wallet
+        {
+            Id = Guid.NewGuid(),
+            UserId  = userId,
+            Balance = decimal.Zero,
+            FrozenBalance = decimal.Zero
+        };
+
+        _context.Add(wallet);
+        await _context.SaveChangesAsync();
     }
 }

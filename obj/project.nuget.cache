@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "khayAC32jpE=",
+  "dgSpecHash": "ch64liEEDDY=",
   "success": true,
-  "projectFilePath": "D:\\.net project\\EWalletAPI\\EWalletAPI.csproj",
+  "projectFilePath": "d:\\.net project\\EWalletAPI\\EWalletAPI.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\ADMIN\\.nuget\\packages\\azure.core\\1.47.1\\azure.core.1.47.1.nupkg.sha512",
     "C:\\Users\\ADMIN\\.nuget\\packages\\azure.identity\\1.14.2\\azure.identity.1.14.2.nupkg.sha512",

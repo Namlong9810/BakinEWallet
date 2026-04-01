@@ -9,4 +9,8 @@ public interface IWalletService
     public Task Deposit(Guid walletId, decimal amount);
 
     public Task<Wallet> CreateWallet(Guid userId);
+
+    public Task<List<Wallet>> GetWalletsByUserId(Guid userId);
+
+    public Task<Wallet> GetWalletById(Guid walletId);
 }

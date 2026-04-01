@@ -14,21 +14,29 @@ public class TransactionService : ITransactionService
 
     public async Task<TransactionResponse> InitTransaction(TransactionRequest request)
     {
-        // KHởi tạo transaction 
-        var transaction = CreateNewObject(request);
+        using var dbTransaction = await _context.Database.BeginTransactionAsync();
 
-        _context.Transactions.Add(transaction);
-        await _context.SaveChangesAsync();
+        try
+        {
+            // 1. Tạo transaction (chưa commit DB)
+            var transaction = CreateNewObject(request);
+            _context.Transactions.Add(transaction);
 
+            var strategy = _factory.GetStrategy(transaction.transactionType);
 
-        // Lấy phương thức khởi tạo tương ứng
-        var strategy = _factory.GetStrategy(transaction.transactionType);
+            var result = await strategy.Process(transaction);
 
-        var result = await strategy.Process(transaction);
+            await _context.SaveChangesAsync();
 
-        await _context.SaveChangesAsync();
+            await dbTransaction.CommitAsync();
 
-        return result;
+            return result;
+        }
+        catch (Exception)
+        {
+            await dbTransaction.RollbackAsync();
+            throw new Exception("Transaction failed");
+        }
     }
 
     private Transaction CreateNewObject(TransactionRequest request)

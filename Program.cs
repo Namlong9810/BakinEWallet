@@ -32,11 +32,17 @@ builder.Services.AddAuthentication("Bearer")
     });
 
 builder.Services.AddAuthorization();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<IWalletService, WalletService>();
-builder.Services.AddScoped<ITransactionStrategy, DepositStrategy>();
-builder.Services.AddScoped<ITransactionStrategy, WithdrawStrategy>();
-builder.Services.AddScoped<ITransactionStrategy, TransferStrategy>();
+builder.Services.AddScoped<ITransactionService, TransactionService>();
+builder.Services.AddScoped<DepositStrategy>();
+builder.Services.AddScoped<WithdrawStrategy>();
+builder.Services.AddScoped<TransferStrategy>();
 builder.Services.AddScoped<TransactionStrategyFactory>();
+builder.Services.AddScoped<AppDbContext>();
+builder.Services.AddScoped<WebhookService>();
+builder.Services.AddScoped<ILogger, Logger<Program>>();
 
 var app = builder.Build();
 

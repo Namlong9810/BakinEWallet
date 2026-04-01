@@ -59,11 +59,17 @@ namespace EWalletAPI.Migrations
                     b.Property<DateTime>("createAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<Guid>("fromUserID")
+                    b.Property<Guid?>("fromWalletId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("toUserId")
+                    b.Property<int>("status")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("toWalletId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("transactionType")
+                        .HasColumnType("int");
 
                     b.Property<DateOnly>("updateTime")
                         .HasColumnType("date");
