@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "D:\\.net project\\EWalletAPI\\EWalletAPI.csproj": {}
+    "d:\\.net project\\EWalletAPI\\EWalletAPI.csproj": {}
   },
   "projects": {
-    "D:\\.net project\\EWalletAPI\\EWalletAPI.csproj": {
+    "d:\\.net project\\EWalletAPI\\EWalletAPI.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "D:\\.net project\\EWalletAPI\\EWalletAPI.csproj",
+        "projectUniqueName": "d:\\.net project\\EWalletAPI\\EWalletAPI.csproj",
         "projectName": "EWalletAPI",
-        "projectPath": "D:\\.net project\\EWalletAPI\\EWalletAPI.csproj",
+        "projectPath": "d:\\.net project\\EWalletAPI\\EWalletAPI.csproj",
         "packagesPath": "C:\\Users\\ADMIN\\.nuget\\packages\\",
-        "outputPath": "D:\\.net project\\EWalletAPI\\obj\\",
+        "outputPath": "d:\\.net project\\EWalletAPI\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "C:\\Users\\ADMIN\\AppData\\Roaming\\NuGet\\NuGet.Config"

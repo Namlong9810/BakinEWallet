@@ -16,10 +16,9 @@ public class WebhookController
     }
 
     [HttpPost("")]
-    public Task ReceiveWebhook(WebhookTransactionRequest request)
+    public async Task ReceiveWebhook(WebhookTransactionRequest request)
     {
-       _webhookService.HandleWebhook(request);
-       return Task.CompletedTask;
+       await _webhookService.HandleWebhook(request);
     }
 
 }    

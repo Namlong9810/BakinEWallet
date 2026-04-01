@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+
 public class WebhookService
 {
     private readonly AppDbContext _context;
@@ -9,7 +11,7 @@ public class WebhookService
         _walletService = walletService;
     }
 
-    public Task HandleWebhook(WebhookTransactionRequest request)
+    public async Task HandleWebhook(WebhookTransactionRequest request)
     {
         // Xử lý webhook từ bên thứ 3 (Ngân hàng, Momo, v.v.)
         // Cập nhật trạng thái giao dịch tương ứng trong hệ thống
@@ -21,69 +23,74 @@ public class WebhookService
         switch (request.TransactionType)
         {
             case TransactionType.Withdraw:
-                HandleWithdraw(request);
+                await HandleWithdraw(request);
                 break;
             case TransactionType.Deposit:
-                HandleDeposit(request);
+                await HandleDeposit(request);
                 break;
             default:
                 throw new ArgumentException("Unsupported transaction type");
         }
-
-        return Task.CompletedTask;
     }
 
-    private void HandleDeposit(WebhookTransactionRequest request)
+    private async Task HandleDeposit(WebhookTransactionRequest request)
     {
-
         if (request.InternalTransactionId == null)
-        {
-            throw new ArgumentException("InternalTransactionId is required for deposit transactions");
-        }
+            throw new ArgumentException("InternalTransactionId is required");
 
-        Guid transactionId = Guid.Parse(request.InternalTransactionId);
+        var transactionId = Guid.Parse(request.InternalTransactionId);
 
-        //Check transaction 
-        var transaction = _context.Transactions.FirstOrDefault(t => t.id == transactionId);
-        if(transaction == null)
-        {
+        using var dbTransaction = _context.Database.BeginTransaction();
+
+        var transaction = _context.Transactions
+            .FirstOrDefault(t => t.id == transactionId);
+
+        if (transaction == null)
             throw new ArgumentException("Transaction not found");
-        }
-        
-        //Check status giao dịch bên thứ 3 trả về
-        if(TransactionStatus.Success.Equals(request.Status))
+
+        if (transaction.status == TransactionStatus.Success)
         {
+            dbTransaction.Commit();
+            return;
+        }
+
+
+        if (request.Status == TransactionStatus.Success)
+        {
+            
             transaction.status = TransactionStatus.Success;
 
-            var walletId = transaction.toWalletId;
-            if(walletId == null)
+            if (transaction.toWalletId == null)
+                throw new ArgumentException("toWalletId is required");
+
+            await _walletService.Deposit((Guid)transaction.toWalletId, request.Amount);
+
+            _context.SaveChanges();
+            dbTransaction.Commit();
+
+            // TODO: send notification success
+        }
+        else if (request.Status == TransactionStatus.Failed)
+        {
+            if (transaction.status != TransactionStatus.Success)
             {
-                throw new ArgumentException("toWalletId is required for deposit transactions");
+                transaction.status = TransactionStatus.Failed;
+                _context.SaveChanges();
             }
 
-            // Cập nhật số dư ví của người dùng
-            _walletService.Deposit((Guid)walletId, request.Amount);
+            dbTransaction.Commit();
 
-
-            // Lưu thông tin giao dịch vào database
-            _context.Transactions.Add(transaction);
-            _context.SaveChanges();
-            
-            // Gửi notification cho người dùng về giao dịch thành công 
-        }
-        else if(TransactionStatus.Failed.Equals(request.Status))    
-        {
-            transaction.status = TransactionStatus.Failed;
-            // Gửi notification cho người dùng về giao dịch thất bại            
+            // TODO: send notification failed
         }
         else
         {
+            dbTransaction.Commit();
             return;
         }
     }
 
 
-    private void HandleWithdraw(WebhookTransactionRequest request)
+    private async Task HandleWithdraw(WebhookTransactionRequest request)
     {
 
         if (request.InternalTransactionId == null)
@@ -92,7 +99,8 @@ public class WebhookService
         }
 
         Guid transactionId = Guid.Parse(request.InternalTransactionId);
-
+        using var dbTransaction = _context.Database.BeginTransaction();
+        
         var transaction = _context.Transactions.FirstOrDefault(t => t.id == transactionId);
         if(transaction == null)
         {
@@ -109,31 +117,32 @@ public class WebhookService
         if(TransactionStatus.Success.Equals(request.Status))
         {
             transaction.status = TransactionStatus.Success;
-            // Cập nhật số dư ví của người dùng
-            _walletService.Commit((Guid)walletId, request.Amount);
+
+            await _walletService.Commit((Guid)walletId, request.Amount);
 
             // Lưu thông tin giao dịch vào database
-            _context.Transactions.Add(transaction);
             _context.SaveChanges();
+            dbTransaction.Commit();
             
             //TODO Gửi notification cho người dùng về giao dịch thành công 
         }
         else if(TransactionStatus.Failed.Equals(request.Status))    
         {
-            transaction.status = TransactionStatus.Failed;
+             if (transaction.status != TransactionStatus.Success)
+            {
+                transaction.status = TransactionStatus.Failed;
+                await _walletService.Unfreeze((Guid)walletId, request.Amount);
+                _context.SaveChanges();
+            }
 
-            //Rollback số dư ví của người dùng về trạng thái trước khi thực hiện giao dịch rút tiền
-            _walletService.Unfreeze((Guid)walletId, request.Amount);
-
-
-            _context.Transactions.Add(transaction);
             _context.SaveChanges();
-
+            dbTransaction.Commit();
 
             //TODO Gửi notification cho người dùng về giao dịch thất bại            
         }
         else
-        {
+        {             
+            dbTransaction.Commit();
             return;
         }
     }

@@ -1,33 +1,48 @@
 using Microsoft.EntityFrameworkCore;
 
-public class WalletService : IWalletService
+public class WalletService(AppDbContext context, ILogger logger) : IWalletService
 {
-    private readonly AppDbContext _context;
-
-    public WalletService(AppDbContext context)
-    {
-        _context = context;
-    }   
+    private readonly AppDbContext _context = context;
+    private readonly ILogger _logger = logger;
 
     public async Task Freeze(Guid walletId, decimal amount)
     {
-        var wallet = await _context.Wallets.FirstAsync(x => x.Id == walletId);
+        using var transaction = await _context.Database.BeginTransactionAsync();
+        try {
+             var wallet = await _context.Wallets.FirstAsync(x => x.Id == walletId);
 
-        if (wallet.AvailableBalance < amount)
-            throw new Exception("Insufficient balance");
+            if (wallet.AvailableBalance < amount)
+                throw new Exception("Insufficient balance");
 
-        wallet.FrozenBalance += amount;
+            wallet.FrozenBalance += amount;
 
-        await _context.SaveChangesAsync();
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+        catch(Exception)
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }        
     }
 
     public async Task Unfreeze(Guid userId, decimal amount)
     {
-        var wallet = await _context.Wallets.FirstAsync(x => x.UserId == userId);
+        using var transaction = await _context.Database.BeginTransactionAsync();
 
-        wallet.FrozenBalance -= amount;
+        try
+        {
+            var wallet = await _context.Wallets.FirstAsync(x => x.UserId == userId);
 
-        await _context.SaveChangesAsync();
+            wallet.FrozenBalance -= amount;
+
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }catch (Exception)
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
     }
 
     public async Task Commit(Guid walletId, decimal amount)
@@ -90,5 +105,27 @@ public class WalletService : IWalletService
         await _context.SaveChangesAsync();
 
         return wallet;
+    }
+
+    public async Task<Wallet> GetWalletById(Guid walletId)
+    {
+
+        var wallet = await _context.Wallets
+            .FirstOrDefaultAsync(x => x.Id == walletId) ?? throw new Exception("Wallet not found");
+        return wallet;
+    }
+
+    public async Task<List<Wallet>> GetWalletsByUserId(Guid userId)
+    {
+        _logger.LogInformation("Fetching wallets for user: {UserId}", userId);
+        List<Wallet> wallets = await _context.Wallets.Where(x => x.UserId == userId).ToListAsync();
+
+        if(wallets == null || wallets.Count == 0)
+        {
+            _logger.LogError("No wallets found for user: {UserId}", userId);
+            throw new Exception("Wallet not found");
+        }
+
+        return wallets;
     }
 }

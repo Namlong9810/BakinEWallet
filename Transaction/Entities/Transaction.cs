@@ -5,8 +5,8 @@ public class Transaction
     public Guid? toWalletId {get; set;} = null;
 
     public Decimal amount {get; set;}
-    public TransactionStatus status;
-    public TransactionType transactionType;
+    public TransactionStatus status {get; set;}
+    public TransactionType transactionType{get; set;}
 
     public DateTime createAt {get; set;} = DateTime.Now;
 

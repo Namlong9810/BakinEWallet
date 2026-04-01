@@ -1,6 +1,6 @@
 public enum TransactionType
 {
-    Transfer,
-    Withdraw,
-    Deposit
+    Transfer, //0
+    Withdraw,   //1
+    Deposit //2
 }
