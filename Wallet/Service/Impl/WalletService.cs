@@ -7,71 +7,42 @@ public class WalletService(AppDbContext context, ILogger logger) : IWalletServic
 
     public async Task Freeze(Guid walletId, decimal amount)
     {
-        using var transaction = await _context.Database.BeginTransactionAsync();
-        try {
-             var wallet = await _context.Wallets.FirstAsync(x => x.Id == walletId);
+    
+        var wallet = await _context.Wallets.FirstOrDefaultAsync(x => x.Id == walletId);
 
-            if (wallet.AvailableBalance < amount)
-                throw new Exception("Insufficient balance");
+        if (wallet == null)
+            throw new Exception("Wallet not found");
 
-            wallet.FrozenBalance += amount;
+        if (wallet.AvailableBalance < amount)
+            throw new Exception("Insufficient balance");
 
-            await _context.SaveChangesAsync();
-            await transaction.CommitAsync();
-        }
-        catch(Exception)
-        {
-            await transaction.RollbackAsync();
-            throw;
-        }        
+        wallet.FrozenBalance += amount;
     }
 
     public async Task Unfreeze(Guid userId, decimal amount)
     {
-        using var transaction = await _context.Database.BeginTransactionAsync();
-
-        try
-        {
+        
             var wallet = await _context.Wallets.FirstAsync(x => x.UserId == userId);
 
             wallet.FrozenBalance -= amount;
 
-            await _context.SaveChangesAsync();
-            await transaction.CommitAsync();
-        }catch (Exception)
-        {
-            await transaction.RollbackAsync();
-            throw;
-        }
     }
 
     public async Task Commit(Guid walletId, decimal amount)
     {
-        using var transaction = await _context.Database.BeginTransactionAsync();
+    
+        var wallet = await _context.Wallets
+            .FirstOrDefaultAsync(x => x.Id == walletId);
 
-        try
-        {
-            var wallet = await _context.Wallets
-                .FirstOrDefaultAsync(x => x.Id == walletId);
+        if (wallet == null)
+            throw new Exception("Wallet not found");
 
-            if (wallet == null)
-                throw new Exception("Wallet not found");
+        if (wallet.Balance < amount || wallet.FrozenBalance < amount)
+            throw new Exception("Insufficient balance");
 
-            if (wallet.Balance < amount || wallet.FrozenBalance < amount)
-                throw new Exception("Insufficient balance");
-
-            wallet.FrozenBalance -= amount;
-            wallet.Balance -= amount;
-
-            await _context.SaveChangesAsync();
-
-            await transaction.CommitAsync();
-        }
-        catch (Exception)
-        {
-            await transaction.RollbackAsync();
-            throw;
-        }
+        wallet.FrozenBalance -= amount;
+        wallet.Balance -= amount;
+    
     }
 
     public async Task Deposit(Guid walletId, decimal amount)
