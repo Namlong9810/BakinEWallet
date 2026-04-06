@@ -44,6 +44,18 @@ builder.Services.AddScoped<AppDbContext>();
 builder.Services.AddScoped<WebhookService>();
 builder.Services.AddScoped<ILogger, Logger<Program>>();
 
+builder.Services.AddSingleton<IKafkaProducer, KafkaProducer>();
+builder.Services.AddSingleton<IKafkaConsumer, KafkaConsumer>();
+builder.Services.AddHostedService<KafkaBackgroundService>();
+
+builder.Services.AddScoped<NotificationProcessor>();
+builder.Services.AddScoped<ITemplateService, TemplateService>();
+
+builder.Services.AddScoped<EmailSender>();
+builder.Services.AddScoped<SmsSender>();
+builder.Services.AddScoped<WebSocketSender>();
+builder.Services.AddScoped<INotificationSenderFactory, NotificationSenderFactory>();
+
 var app = builder.Build();
 
 // Middleware order quan trọng
